@@ -3870,6 +3870,56 @@ tests; the market_window_depth cases are skipped by design) and reads schema v1 
 
 ---
 
+## Entry 107 — bye timing: early vs late bye makes no difference, at any position
+
+**Date:** 2026-12-12
+
+**Prompt (full text):**
+
+> Let's start a new effort. I want to see how players do after the bye as a function of when their bye is. Is it better to draft players with a late bye or early bye? Break it down by position.
+
+**Response notes:**
+
+Branch `bye-timing` off fresh primary (7f24a8a, PR #41 merged). New standalone package
+`sports/football/src/bye_timing/` (registered in `pyproject.toml`), driver
+`scripts/bye_timing_report.py`, plan and findings in `docs/BYE_TIMING_PLAN.md`, deliverable
+`reports/REPORT_bye_timing.md`. It uses only the `schedules` and `weekly` caches plus
+`medstaff.data.teams`.
+
+**Design.**
+- Seasons 2002-2025 (32 teams). Each team's bye is its first regular-season week without a
+  scheduled game. Only 2022 BUF/CIN have two off weeks, because of the cancelled week-17 game.
+- Universe: the previous season's top-N at the position in PPR points (QB24/RB36/WR48/TE18),
+  one team all season. Selecting on the same season would build in a bye-week-dependent
+  before/after gap, because the bye sets how long each half of the season is.
+- Rows: every scheduled team game. Outcome `pts0`: a missed game counts as 0.
+- Estimator: two-way fixed effects per position, player-season plus position × season × week,
+  clustered by player. Terms: first game back, every game after the bye, and both interacted
+  with bye week. Also an event study around the bye and a fantasy-playoff-window test
+  (weeks 14-16 through 2020, 15-17 from 2021).
+- Holm correction over the 12 "depends on bye week" tests.
+
+**Result: null.** None of the 12 tests survives Holm. The nominal ones are WR first-game slope
+−0.25/wk (p = .02, Holm .23) and TE +0.23/wk (p = .06). They point in opposite directions and
+weaken under the same-season universe. The playoff-form slopes are null at every position;
+TE −0.20/wk (p = .06) shrinks to −0.06 under the same-season universe.
+
+The only real post-bye effect does not depend on timing: RBs score **+0.9 PPR in the first game
+back (p < .01)**, mostly because they are +5 pp more likely to play.
+
+Power: the design detects early-versus-late differences of about 1.8-2.4 pts on the game after
+the bye, or 1.2-2.5 PPG per playoff game. For scale, the RB1-to-RB12 gap averages about 8 PPG.
+
+**Draft advice:** don't pay for bye timing. Bye weeks matter only for roster construction
+(avoid stacking starters on one week; a week-14 bye falls in the last fantasy regular-season
+week). This analysis does not measure that.
+
+**Tests:** 9 new tests (`tests/test_bye_timing.py`): bye detection, team-code
+canonicalisation, the universe rules, the panel, and recovery of planted first-game effects
+and slopes on synthetic seasons. 729 pass, ruff clean.
+
+---
+
 <!-- Template for new entries:
 
 ## Entry NNN — <short title>
