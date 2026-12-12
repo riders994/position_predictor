@@ -62,6 +62,7 @@ packages = [
     "sports/football/src/medstaff",
     "sports/football/src/qb_breakout",
     "sports/football/src/qb_benching",
+    "sports/football/src/bye_timing",
     "sports/basketball/src/nba_archetypes",
 ]
 
