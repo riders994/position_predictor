@@ -3969,6 +3969,71 @@ synthetic seasons. 734 pass, ruff clean.
 
 ---
 
+## Entry 109 — Europe games: no travel cost, in the game or after it, at any position
+
+**Date:** 2026-12-18
+
+**Prompt (full text):**
+
+> Now look at europe games (ignore the australia game)
+
+**Response notes:**
+
+The third schedule-effect follow-up (Entries 107-108). Branch `europe-games` is **stacked on
+`thursday-games`** (PR #43, itself on #42; neither merged yet). New module
+`src/bye_timing/europe.py`, driver `scripts/europe_report.py`, deliverable
+`reports/REPORT_europe.md`, and `docs/BYE_TIMING_PLAN.md` §6.
+
+**Data traps found.**
+- nflverse `schedules` records the venue three ways. 2007-2024 have a European `stadium_id`.
+  **2025 lists all six Europe games at the home team's US stadium**: Dublin appears as
+  Acrisure, Berlin as Lucas Oil, Madrid as Hard Rock. 2026 has the right `stadium` name under
+  the home team's id.
+- So: id match, plus an explicit `EUROPE_2025` table, plus name match. A guard raises on any
+  unflagged neutral-site 9:30 ET Sunday game.
+- `location == "Neutral"` alone is wrong: it also covers Toronto, Mexico City, Brazil, and the
+  US relocation games (snow, COVID, wildfire). One 2026 London game is even marked `Home`.
+- Pre-2006 `gametime` reads 09:00 for every MNF game (a data quirk). The guard ignores it
+  because it needs `Neutral`.
+
+**2026.** In progress. Its completed games (through week 15; all six 2026 Europe games and
+their returns) were pulled from nflreadpy into `data/interim/{weekly,schedules}_2026_partial.parquet`.
+The shared `data/raw` cache was left at full seasons so no other pipeline sees a partial
+season. Melbourne (week 1) was dropped as asked; it isn't Europe anyway.
+
+Total: 55 games (London 45, Munich 3, Frankfurt 2, Madrid 2, Dublin, Berlin, Paris), 110
+team-games. The return came after a bye 77 times and the next week 33 times; the no-bye
+return is now the norm (9 of 12 in 2026).
+
+**Design.** The §2 panel and fixed effects. Terms:
+- `europe`: the Europe game.
+- `after_eu_bye`: the game back after a bye, on top of `first_after`, so it reads "vs an
+  ordinary bye".
+- `after_eu_nobye`: the game back the following week, where jet lag would show.
+- `net` = `europe` + `after_eu_bye`.
+- Controls: `first_after` and the Thursday terms.
+- Holm over 12 tests. Sensitivity checks: the same-season universe, 2007-2025 only, and an
+  east/west time-zone split with cells under 10 player-games dropped (one QB-game produced a
+  +25 "effect" before the floor).
+- Game level: total, total minus line, and the line, with season FE.
+
+**Result: null.** None of the 12 tests survives Holm; the smallest adjusted p is .59. The
+Europe game: QB −0.3, RB −0.5, WR −0.1, TE +0.8 (SE 0.6-1.0; a cost of about 1.7-2.8 PPR is
+ruled out). The return after a bye is no different from any post-bye game.
+
+The no-bye return is *positive* everywhere, the opposite of jet lag. RB +2.2 (p = .049), +3.4
+in games played, +2.9 in the same-season universe. It rests on 35 player-games, so it is a
+lead, not a finding.
+
+Game totals: −2.2 ± 1.6 against the season (p = .16) and −1.9 ± 1.7 against the line. Not
+significant; the design detects about 4.4.
+
+**Tests:** 4 new (`tests/test_europe.py`): the three venue conventions plus exclusions
+(Melbourne, Mexico, a snow game), the guard, the bye/no-bye/back-to-back flags, and recovery of
+a planted −2.0 dip. 738 pass, ruff clean.
+
+---
+
 <!-- Template for new entries:
 
 ## Entry NNN — <short title>
