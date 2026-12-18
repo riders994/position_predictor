@@ -120,6 +120,9 @@ The multiple-testing family is the eight `_x_week` terms plus the four playoff s
 | `src/bye_timing/thursday.py` | Thursday follow-up (§5): `team_game_rest`, `attach_rest`, `thursday_effects`, `game_environment` |
 | `scripts/thursday_report.py` | writes `reports/REPORT_thursday.md` and `reports/results/thursday_effects.csv` |
 | `tests/test_thursday.py` | rest flags, Thanksgiving, the merge guard, and recovery of a planted dip and rebound |
+| `src/bye_timing/europe.py` | Europe follow-up (§6): `europe_games`, `team_game_europe`, `attach_europe`, `europe_effects`, `europe_environment` |
+| `scripts/europe_report.py` | writes `reports/REPORT_europe.md` and `reports/results/europe_effects.csv` |
+| `tests/test_europe.py` | the three venue conventions, the guard, the bye/no-bye flags, and recovery of a planted dip |
 
 Run with `uv run python sports/football/scripts/bye_timing_report.py` (about 15 s).
 
@@ -187,3 +190,77 @@ line, and the line itself, with season FE, HC1. Both teams must be on short rest
 
 `thu_rested` shows lower availability for QB (−7 pp) and TE (−13 pp). It covers only about 300
 player-games, mostly season openers, and isn't one of the questions. It is not followed up.
+
+---
+
+## 6. Follow-up: Europe games
+
+Does a game in Europe cost a player points, in the game or the one after it? Module
+`src/bye_timing/europe.py`, driver `scripts/europe_report.py`, deliverable
+`reports/REPORT_europe.md`. PROMPT_LOG entry 109.
+
+### 6.1 Answer
+
+**No, at every position.** The 12 tests are the Europe game, the game after with a bye, and
+the game after without one, for each position. None survives Holm; the smallest adjusted p is
+.59. The design detects about 1.7-2.8 PPR in the Europe game itself at 80% power, so the
+trip is not a meaningful cost.
+
+| Position | Europe game | Game after, bye between | Game after, no bye |
+|---|---|---|---|
+| QB | −0.3 ± 0.8 | −0.8 ± 0.9 | +2.2 ± 2.3 |
+| RB | −0.5 ± 0.8 | +0.4 ± 0.9 | **+2.2 ± 1.1** (p = .049) |
+| WR | −0.1 ± 0.6 | −0.1 ± 0.7 | +1.1 ± 1.0 |
+| TE | +0.8 ± 1.0 | +2.2 ± 1.6 | +2.2 ± 2.3 |
+
+PPR per scheduled game (missed = 0), ± one standard error. "Game after, bye between" is
+measured against an ordinary first game after a bye.
+
+* **No jet-lag cost.** If anything, the no-bye return game runs positive at every position.
+  RB is the one consistent pattern: +2.2 (missed = 0), +3.4 in games played, and +2.9 in the
+  same-season universe (p < .01). It rests on 35 player-games and has a Holm p of .59, so it is
+  a lead, not a finding. Its direction is the opposite of jet lag.
+* **The post-trip bye is an ordinary bye.** Nothing beyond the usual first-game-after-bye effect.
+* **Western teams** (Pacific and Mountain, an 8-9 hour shift) show WR −2.9 ± 2.0 in the Europe
+  game. That is not significant, and there are only a few trips. The western no-bye cells have
+  too few player-games to estimate.
+* **Game environment:** Europe totals are −2.2 ± 1.6 points against the same season
+  (p = .16) and −1.9 ± 1.7 against the closing line. They are not significantly lower; the
+  design detects about 4.4 points. Even taken at face value, two points of game total spread
+  across both offenses is a fraction of a PPR point per player.
+* **Availability** is unchanged except TE (+9 pp in the game, +19 pp in a no-bye return, on
+  50 and 14 player-games). That is too small a sample to be a trip effect.
+
+### 6.2 Design
+
+**Which games.** The venue is recorded three ways in `schedules`, so games are matched three
+ways (see the module docstring):
+* 2007-2024 by European `stadium_id`.
+* 2025 by an explicit list, because nflverse records all six 2025 Europe games (Dublin,
+  London ×3, Berlin, Madrid) at the home team's *US* stadium.
+* 2026 by `stadium` name.
+
+A guard raises on any unflagged neutral-site 9:30 ET Sunday game. Excluded: Toronto, Mexico
+City, São Paulo, Rio, the US relocation games, and Melbourne (2026 week 1, by the user's
+request).
+
+**2026.** The season is in progress, so its completed games (through week 15, covering all six
+2026 Europe games and their returns) are read from `data/interim/*_2026_partial.parquet`, pulled
+from nflreadpy for this analysis. The shared `data/raw` cache stays at full seasons, so no other
+pipeline sees a partial season. A full-seasons-only (2007-2025) run is in the report and agrees.
+In total: 55 games (London 45, Munich 3, Frankfurt 2, Madrid 2, Dublin, Berlin, Paris), 110
+team-games.
+
+**Terms**, estimated jointly on the §2 panel, with the §2 fixed effects and clustering:
+
+| Term | Definition |
+|---|---|
+| `europe` | the Europe game |
+| `after_eu_bye` | the next game, when a bye followed the trip (77 team-games). Estimated on top of `first_after`, so it reads "post-Europe bye vs an ordinary bye" |
+| `after_eu_nobye` | the next game, the following week (33; common since 2022, 9 of 12 in 2026) |
+| `net` | `europe + after_eu_bye`, SE from the joint covariance |
+| controls | `first_after`, `thu_short`, `after_thu` |
+
+Sensitivity checks: the same-season universe, full seasons only, and an east/west split
+(cells under 10 player-games are not estimated). Game level: total, total minus the closing
+line, and the line, with season FE, HC1.
