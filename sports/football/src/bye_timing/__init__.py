@@ -1,5 +1,8 @@
 """Bye timing — does *when* a player's bye falls change how he scores after it?
 
+Also home to the Thursday-game follow-up (:mod:`bye_timing.thursday`): the short week, and the
+long week after it, on the same panel and estimator.
+
 Fifth standalone effort in the football project. It reuses the ``position_predictor`` nflverse
 caches (``schedules``, ``weekly``) and the canonical team map from :mod:`medstaff.data.teams`.
 Nothing here feeds the fantasy ranking models. See ``docs/BYE_TIMING_PLAN.md``.
