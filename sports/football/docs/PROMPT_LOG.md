@@ -3920,6 +3920,55 @@ and slopes on synthetic seasons. 729 pass, ruff clean.
 
 ---
 
+## Entry 108 — Thursday games: no short-week dip, no rebound, at any position
+
+**Date:** 2026-12-18
+
+**Prompt (full text):**
+
+> Now look at thursday games
+
+**Response notes:**
+
+This follows up Entry 107 (bye timing), which asked whether a schedule quirk changes a player's
+fantasy scoring. Branch `thursday-games` is **stacked on `bye-timing`** (PR #42 not yet
+merged), because it reuses that panel and estimator. New module `src/bye_timing/thursday.py`,
+driver `scripts/thursday_report.py`, deliverable `reports/REPORT_thursday.md`, and
+`docs/BYE_TIMING_PLAN.md` §5.
+
+**Design.**
+- `thu_short` is a Thursday game on ≤5 days' rest (nflverse `rest`; a regular TNF is 4).
+- `after_thu` is the team's next game after one, usually on 10 days' rest.
+- `net` = both summed, with its SE from the joint covariance. This is what one short Thursday
+  does to a roster.
+- Rested Thursdays (season kickoff, after a bye) are a separate `thu_rested` term. The first
+  game after the bye is a control.
+- Panel and FE design are Entry 107's: prior-season top-N universe, every scheduled game,
+  missed = 0, player-season plus position × season × week FE, clustered by player.
+- Holm over the 12 tests (3 terms × 4 positions).
+- Sensitivity checks: same-season universe, 2012+ only, Thanksgiving split out.
+- Game-level check: total, total minus closing line, and the line, with season FE.
+
+**Result: null.** None of the 12 tests survives Holm; the smallest adjusted p is .99. The
+Thursday-game point estimates are slightly positive (QB +0.5, WR +0.5, RB −0.1, TE +0.1;
+SE 0.3-0.4). A dip of about 0.8-1.2 PPR is ruled out at 80% power. The game after: RB +0.6
+(p = .09), the rest null. Net per short Thursday is +0.1 to +0.6 ± 0.5-0.7, all null.
+
+Game totals: −0.2 ± 0.8 points against the same season, −0.3 ± 0.8 against the closing total,
+and the line itself +0.1 ± 0.3. Thursday games are not lower-scoring, and the market doesn't
+expect them to be.
+
+The one nominal pattern: in games played only, WR +0.66 on Thursday and −0.65 the game after
+(both p < .05). It nets to zero and vanishes in the same-season universe, so it reads as noise.
+
+Draft impact is nil anyway: 386 of 448 team-seasons since 2012 play exactly one short Thursday.
+
+**Tests:** 5 new (`tests/test_thursday.py`): the rest flags, Thanksgiving detection, implied
+team totals, the unmatched-merge guard, and recovery of a planted −2.0 dip / +1.5 rebound on
+synthetic seasons. 734 pass, ruff clean.
+
+---
+
 <!-- Template for new entries:
 
 ## Entry NNN — <short title>
