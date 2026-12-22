@@ -117,6 +117,9 @@ The multiple-testing family is the eight `_x_week` terms plus the four playoff s
 | `src/bye_timing/effects.py` | `fe_ols`, `rest_bump`, `event_study`, `playoff_window`, `holm` |
 | `scripts/bye_timing_report.py` | runs everything, writes the report and `reports/results/bye_timing_effects.csv` |
 | `tests/test_bye_timing.py` | bye detection, the universe rules, the panel, and recovery of planted effects on synthetic seasons |
+| `src/bye_timing/thursday.py` | Thursday follow-up (§5): `team_game_rest`, `attach_rest`, `thursday_effects`, `game_environment` |
+| `scripts/thursday_report.py` | writes `reports/REPORT_thursday.md` and `reports/results/thursday_effects.csv` |
+| `tests/test_thursday.py` | rest flags, Thanksgiving, the merge guard, and recovery of a planted dip and rebound |
 
 Run with `uv run python sports/football/scripts/bye_timing_report.py` (about 15 s).
 
@@ -126,3 +129,61 @@ Run with `uv run python sports/football/scripts/bye_timing_report.py` (about 15 
   works, keyed on the opponent's bye.
 * A roster-level bye-clustering penalty for the live draft tool (PROMPT_LOG 106). It would only
   matter in the late rounds, when several candidates are close in value.
+
+---
+
+## 5. Follow-up: Thursday games
+
+Does the short week of a Thursday game cost a player points? Does the ten-day rest after it
+give them back? Module `src/bye_timing/thursday.py`, driver `scripts/thursday_report.py`,
+deliverable `reports/REPORT_thursday.md`. PROMPT_LOG entry 108.
+
+### 5.1 Answer
+
+**No, at every position.** The 12 tests are the Thursday game, the game after it, and the two
+summed, for each position. None survives Holm; the smallest adjusted p is .99. Thursday games
+are also not lower-scoring: the game total is −0.2 ± 0.8 points against the same season and
+−0.3 ± 0.8 against the closing total, both null. The market doesn't shade Thursday totals
+either (+0.1 ± 0.3).
+
+| Position | Thursday game | Game after (10 days' rest) | Net over both |
+|---|---|---|---|
+| QB | +0.5 ± 0.4 | +0.1 ± 0.3 | +0.6 ± 0.6 |
+| RB | −0.1 ± 0.3 | +0.6 ± 0.3 | +0.5 ± 0.5 |
+| WR | +0.5 ± 0.3 | −0.4 ± 0.3 | +0.1 ± 0.5 |
+| TE | +0.1 ± 0.4 | +0.2 ± 0.4 | +0.3 ± 0.7 |
+
+PPR per scheduled game (missed = 0), ± one standard error.
+
+* **No sign of a Thursday dip.** The point estimates are, if anything, slightly positive. The
+  design would detect a dip of about 0.8-1.2 PPR in the Thursday game at 80% power, so a dip
+  of that size is ruled out.
+* **WR see-saw, games played only:** +0.66 on Thursday (p = .02) and −0.65 the game after
+  (p = .04), netting to zero. It disappears in the same-season universe (−0.13 / −0.33). It
+  reads as noise, not a short-week effect.
+* **Availability is unchanged.** Players are no more likely to sit a Thursday game
+  (−2.4 to +2.1 pp, all null).
+* **Thanksgiving vs regular TNF:** no reliable difference (all |t| < 1.9).
+* Draft impact is nil regardless. Since 2012, 386 of 448 team-seasons play exactly one short
+  Thursday, so having one does not separate players.
+
+### 5.2 Design
+
+Same panel and estimator as §2 (prior-season top-N universe, every scheduled team game,
+player-season plus position × season × week fixed effects, clustered by player). The terms are
+estimated jointly:
+
+| Term | Definition |
+|---|---|
+| `thu_short` | Thursday game on ≤5 days' rest (nflverse `rest`; a regular TNF is 4) |
+| `after_thu` | the team's next game after a `thu_short` |
+| `net` | `thu_short + after_thu`, with its SE from the joint covariance |
+| `thu_rested` | Thursday on normal rest (season kickoff, after a bye): kept apart, not a question |
+| `first_after` | first game after the bye: a control, so a post-bye Thursday is not credited to Thursday |
+
+Sensitivity checks: the same-season universe, the 2012+ season-long-TNF era, and Thanksgiving
+split from regular TNF. The game-level check is an OLS on game total, total minus closing
+line, and the line itself, with season FE, HC1. Both teams must be on short rest.
+
+`thu_rested` shows lower availability for QB (−7 pp) and TE (−13 pp). It covers only about 300
+player-games, mostly season openers, and isn't one of the questions. It is not followed up.
